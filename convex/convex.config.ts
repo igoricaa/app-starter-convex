@@ -6,12 +6,12 @@ import { v } from "convex/values";
 
 const app = defineApp({
   env: {
-    // The app's origin. Previews use a wildcard host, e.g. https://<project>-*-<team>.vercel.app.
+    // The app's origin.
     SITE_URL: v.string(),
     BETTER_AUTH_SECRET: v.string(),
     RESEND_API_KEY: v.optional(v.string()),
     EMAIL_FROM: v.optional(v.string()),
-    // Dev and preview only. Its presence also lets the seed run.
+    // Dev and the local copy only, never production. Its presence also lets the seed run.
     TEST_OTP_CODE: v.optional(v.string()),
   },
 });
