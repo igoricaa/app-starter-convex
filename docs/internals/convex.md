@@ -19,8 +19,7 @@ What `AGENTS.md` doesn't cover, for anyone writing Convex code.
   Its test: user B passes user A's ID, gets `NOT_FOUND`, and A's record is unchanged.
 
 - **Errors.** Add each new code to `ErrorCode` in `convex/errors.ts`. The UI shows only what `readError` returns, so internal messages never reach users.
-- **Environment.** Declare every variable in `convex/convex.config.ts` and read it through `env` from `./_generated/server`. A deploy fails while a required one is missing.
-- **Previews.** A new preview backend gets the Convex project's preview default env vars. Its `SITE_URL` is a wildcard host, so sign-in works on both the deployment URL and the branch URL.
+- **Environment.** Declare every variable in `convex/convex.config.ts` and read it through `env` from `./_generated/server`. A deploy fails while a required one is missing. The local copy gets its variables from `scripts/local.ts`, so a new required one goes there too.
 - **Auth.** `convex/auth.ts` holds Better Auth (email OTP only), the seeded accounts and the per-address code limits. Server-rendered auth follows `get-convex/better-auth/examples/tanstack`.
 - **Tests.** `convex/test.setup.ts` gives a fresh backend (`newTest`) and real Better Auth users (`signUp`).
 - **Dev restarts.** `bun run dev` deletes `src/routeTree.gen.ts` first: nitro `3.0.260903-beta` otherwise fails every restart after the first ("Vite environment ssr is unavailable"). Remove the `rm` once nitro ships a fix.

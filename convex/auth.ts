@@ -58,8 +58,8 @@ export const { onCreate } = authComponent.triggersApi();
 
 export const createAuth = (ctx: GenericCtx<DataModel>) =>
   betterAuth({
-    // Resolved per request from the host the app's proxy forwards, so a wildcard SITE_URL covers
-    // every preview URL. The server's session lookups arrive on CONVEX_SITE_URL itself.
+    // Resolved per request from the host the app's proxy forwards. The server's session lookups
+    // arrive on CONVEX_SITE_URL itself.
     baseURL: {
       allowedHosts: [env.SITE_URL, env.CONVEX_SITE_URL],
       protocol: env.SITE_URL.startsWith("https:") ? "https" : "http",

@@ -6,10 +6,12 @@
     "dev": "rm -f src/routeTree.gen.ts && convex dev --start 'vite dev'",
     "build": "vite build",
     "start": "node .output/server/index.mjs",
-    "check": "oxfmt --check && bunx --bun oxlint --type-aware && knip && tsc --noEmit && vitest run",
+    "check": "oxfmt --check && bunx --bun oxlint --type-aware && bun run check:vercel && knip && tsc --noEmit && vitest run",
+    "check:vercel": "bun scripts/check-vercel.ts",
     "fmt": "oxfmt",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "bun --no-env-file scripts/local.ts",
+    "walk:local": "bun --no-env-file scripts/local.ts --serve"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

@@ -8,8 +8,9 @@ New apps are created from this template with `/app-setup new <name>`, the user-l
 
 - The account page as the reference slice: `convex/account.ts`, its tests, and `src/routes/_authed/account.tsx`.
 - Sign-in with email codes, a seeded test account, and one Playwright test of the flow.
-- CI: `verify` on every PR and on `main`; `e2e` against each Vercel preview, which has its own Convex backend.
-- `scripts/vercel-build.sh`, the only path to production: merging to `main`. A push with only docs changes since the last production deployment skips the production build (`vercel.json`).
+- `bun run walk:local` and `bun run e2e`: the built app on your computer with a throwaway Convex backend, to look at or to run the sign-in test on. Sign in as `test@example.test` with `TEST_OTP_CODE` from `.env.e2e`.
+- CI: `verify` on every PR and on `main`; `e2e` on every PR, on a local copy inside the job. Neither needs a GitHub secret. The repository variable `CI_RUNNER` picks another machine.
+- `scripts/vercel-build.sh`, the only path to production: merging to `main`. Pull requests get no preview, and a merge with only documents, tests or workflows skips the build (`scripts/vercel-skip.sh`).
 - The kit's agent files: `AGENTS.md`, the skills in `.agents/skills/` and `docs/agents/`.
 
 ## Links

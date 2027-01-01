@@ -10,11 +10,12 @@ The two skills are the same in every repo. What is only true here is in this fil
 
 ## Walk
 
-- **Where:** on the PR's preview, which has its own seeded backend. Start once that preview's `e2e` check has finished, and push nothing while the walk runs: sign-ins as the one seeded account must not overlap.
-- **Before it:** in the main checkout, `bash scripts/e2e-env.sh <preview URL>` writes the ignored `.env.e2e` without printing it.
-- **Walker:** runs in the main checkout, one session at a time: `open_session { target, test: "tests/open.e2e.ts" }` gets past Vercel protection. It signs in by typing the `sign-in-code` secret by name, takes no screenshot until it is signed in (screenshots mask only password fields), uses the app's own theme switch, restores data it changed, and closes every session.
+- **Where:** on `bun run walk:local` in the PR's worktree, started in the background. It prints `Ready` with its address when it is up, and writes the ignored `.env.e2e`. It shows the code as it was at the start, so start it again after a change.
+- **What is off there:** emails and every other outside service. What only the real one can show is looked at in production after the merge.
+- **Walker:** runs in that worktree, one session at a time: `open_session { config: "<worktree>/e2e.config.ts", target, test: "tests/open.e2e.ts" }`. It signs in by typing the `sign-in-code` secret by name, takes no screenshot until it is signed in (screenshots mask only password fields), uses the app's own theme switch, restores data it changed, and closes every session.
 - **What it checks:** `docs/design.md` → The review pass, on the changed screens. For the UI foundation, navigation, shared components, new interaction patterns, auth, money and permissions: every state, both themes, long content and focus.
-- `.env.e2e` in the main checkout is shared, so one walk at a time. If it is there and under two hours old, another walk is running: do other work first. Delete it when your walk ends.
+- Each worktree has its own copy, backend and `.env.e2e`, so walks in different worktrees run side by side; one worktree has one walk at a time. Stop yours when it ends (SIGINT to its PID); that also deletes `.env.e2e`.
+- **A client who wants to see it** gets screenshots or a recording first: there is no link before the merge. A temporary staging setup is Igor's decision.
 - Codex loads the `e2e` tools only in a folder it trusts (`/app-setup` does that).
 
 ## Merge
@@ -22,11 +23,14 @@ The two skills are the same in every repo. What is only true here is in this fil
 From the main checkout, one PR at a time:
 
 1. The PR's head must be the commit the Review line names, or that plus clean merges of `main`. Then `gh pr update-branch <n>`, `git pull --ff-only` in the worktree, and `gh pr ready <n>`.
-2. `gh pr checks <n> --watch`, then `gh pr checks <n> --json name,bucket --jq '.[] | select(.name == "verify" or .name == "e2e") | .bucket'` must print `pass` twice, and the Vercel build must be green. `skipping` is the draft's old result; `e2e` appears seconds after the Vercel build. A real failure: `gh pr ready <n> --undo`.
+2. `gh pr checks <n> --watch`, then `gh pr checks <n> --json name,bucket --jq '.[] | select(.name == "verify" or .name == "e2e") | .bucket'` must print `pass` twice. `skipping` is the draft's old result. There is no Vercel build to wait for. A real failure: `gh pr ready <n> --undo`.
 3. If `main` moved, start again at 1. Otherwise, at once: `gh pr merge <n> --squash --delete-branch --match-head-commit <that head> --subject "<PR title> (#<n>)" --body "Co-Authored-By: <builder model attribution>"`.
-4. Confirm shipped: the merge SHA's deployment is Ready (or skipped, because only docs changed), and `/sign-in` and `/api/auth/ok` return 200.
+4. Confirm shipped: the merge SHA's deployment is Ready (or skipped, because nothing that the app is built from changed, see `scripts/vercel-skip.sh`), and `/sign-in` and `/api/auth/ok` return 200.
 
-CI that never started because of GitHub billing: run what the required checks run on that exact commit, put the results in the PR, and merge if all pass. Any other red CI blocks.
+- **A migration that moves existing data:** nothing tries it on real rows before the merge. The PR has a test with rows in the old shape, and proves that the old code and the new code both work with the result: open tabs keep the old code, and a build that fails on Vercel leaves it live. Igor takes the backup first.
+- **A build that fails only on Vercel** shows after the merge. Production then stays on the last good version; fix it at once or revert.
+
+CI that never started because of GitHub billing: run what the required checks run on that exact commit (`bun run check` and `bun run e2e`), put the results in the PR, and merge if all pass. Any other red CI blocks.
 
 ## High-Stakes, besides the review skill's list
 

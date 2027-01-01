@@ -18,8 +18,8 @@ Treat this file as good defaults, not hard rules. If a rule fights the task in f
    - Never read, print or copy a deploy key.
 2. **Printing secrets.** Never echo, log or commit one. Generate a secret and pipe it straight in: `openssl rand -base64 32 | bunx convex env set BETTER_AUTH_SECRET`.
 3. **Breaking open tabs.** Users keep the old frontend open after a deploy, so a public function's arguments and return value change only additively. Removals and renames go in a later PR.
-4. **Narrowing data in one step.** It takes three PRs: widen the schema, migrate (`@convex-dev/migrations`), then narrow, and only after the migration has completed. Igor takes a backup first.
-5. **Running `convex dev`.** There is one dev deployment, and only Igor runs it. Builders run `bunx convex codegen` and test with `convex-test`; `/build`'s browser walk uses the PR's preview, which has its own backend.
+4. **Narrowing data in one step.** It takes three PRs: widen the schema, migrate (`@convex-dev/migrations`), then narrow, and only after the migration has completed. Igor takes a backup first. No copy of real data tries it out before the merge, so a migration that moves existing data gets a test with rows in the old shape, and the old code and the new code must both work with what it leaves.
+5. **Running `convex dev`.** There is one dev deployment, and only Igor runs it. Builders run `bunx convex codegen` and test with `convex-test`; the browser walk uses `bun run walk:local`, which has its own backend.
 
 ## Hit every surface
 
@@ -30,28 +30,28 @@ The most common defect is a change that works on the path you tested and is miss
 - **Reverse states:** a way in needs a way out and a way to see it.
 - **Loading, empty and error states,** at 1440 and 390.
 - **Email:** any message the change sends or should send.
-- **Seed data:** a new kind of record needs seed rows, so previews show it.
+- **Seed data:** a new kind of record needs seed rows, so the local copy shows it.
 - **Docs:** whether the change makes existing guidance wrong.
 
 ## Dev servers
 
 - `bun install`. New worktrees get `.env.local` and dependencies from `t3.json` / `.worktreeinclude`.
 - `bun run dev` runs Vite and `convex dev` together on port 3000. Only Igor runs it. It deletes and regenerates `src/routeTree.gen.ts` first, to work around a nitro beta restart bug (see `docs/internals/convex.md`).
+- Agents run `bun run walk:local`: the built app on a free port, with a throwaway Convex backend and the seed (`scripts/local.ts`). It reads no `.env.local` and takes no key from the shell, so it can't reach dev or production. Ctrl-C, or SIGINT to its PID, stops all of it.
 - Stop what you started, by the PID you captured. Never kill by name or pattern.
 
 ## Test data
 
 - `bunx convex run seed` creates the seeded accounts (see `convex/seed.ts`). It refuses wherever `TEST_OTP_CODE` is unset, which includes production.
-- Sign in as a seeded account with the code in `TEST_OTP_CODE`. It works only in dev and previews, and only for seeded addresses. Previews get dev's code, so one value works on both. Use it without printing it: `TEST_OTP_CODE="$(bunx convex env get TEST_OTP_CODE)" bunx playwright …`.
-- Each branch's previews share one backend, seeded when it's created.
+- Sign in as a seeded account with the code in `TEST_OTP_CODE`. It works only outside production, and only for seeded addresses. `walk:local` and `bun run e2e` make a new code each time, and nobody has to print it.
 
 ## Verifying
 
 - **Smallest proof:** format the files you touched with `bunx oxfmt <files>`; run the tests that cover the change, plus `bunx oxlint --type-aware <files>` and `bunx tsc --noEmit`. CI runs the full suite.
 - **Backend changes** ship with focused `convex-test` tests at the function boundary: who may call it, whose data it touches, and the error codes. Copy `convex/account.test.ts`.
 - **Test meaningful behaviour.** No static-render tests, no tests that mirror the implementation, no snapshots.
-- **End-to-end:** one Playwright test (sign-in). Add one only for a flow whose breaking would really hurt.
-- **Browsers:** the browser walk runs on the preview through `e2e mcp` (see `/build` and `.agents/skills/e2e`). `bash scripts/e2e-env.sh <url>` writes the ignored `.env.e2e` it reads. Each session opens with `tests/open.e2e.ts`, which gets past Vercel protection; the walk types the code as the `sign-in-code` secret. Sign-ins as the seeded account must not overlap, so sessions sign in one at a time.
+- **End-to-end:** one Playwright test (sign-in). `bun run e2e` starts its own local copy and runs the test on it; CI does the same. Add one only for a flow whose breaking would really hurt.
+- **Browsers:** the browser walk runs on `bun run walk:local` through `e2e mcp` (see [docs/agents/build.md](docs/agents/build.md) and `.agents/skills/e2e`). Each session opens with `tests/open.e2e.ts`, and the walk types the code as the `sign-in-code` secret. Sign-ins as the seeded account must not overlap, so sessions sign in one at a time.
 
 ## Pull requests
 
@@ -90,10 +90,9 @@ Most changes need no doc change. Agents can read the code.
 - **Auth:** Better Auth runs inside Convex as a component, and Start proxies `/api/auth/*` to it.
   - The root route reads the session token on the server, so signed-in pages render with data.
   - `_authed` redirects signed-out visitors on the server.
-- **Deploys:** Vercel runs `scripts/vercel-build.sh` on every deploy.
-  - It refuses a deploy key from the wrong environment, a production build from any branch but `main`, and a production backend with `TEST_OTP_CODE` set.
-  - `convex deploy` builds the web app against the target backend, then pushes the functions.
-  - A preview creates its branch's backend and seeds it, or reuses it on later pushes. Production deploys to the production backend.
+- **Deploys:** only `main` builds on Vercel (`git.deploymentEnabled`), with `scripts/vercel-build.sh`. Pull requests get no preview: in our other apps previews were most of the builds, and builds nearly the whole bill. A merge that changes only documents, tests or workflows builds nothing (`scripts/vercel-skip.sh`).
+  - The build refuses everything that is not production, a deploy key that is not production's, any branch but `main`, and a backend with `TEST_OTP_CODE` set.
+  - `convex deploy` builds the web app against the production backend, then pushes the functions.
 
 ## Where code lives
 
