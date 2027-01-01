@@ -149,7 +149,9 @@ function copyApp() {
   const list = ["ls-files", "-z", "--cached", "--others", "--exclude-standard"];
   const files = execFileSync("git", list, { cwd: root, env: base, encoding: "utf8" }).split("\0");
   for (const file of files) {
-    if (!file || /(^|\/)\.env/.test(file) || !existsSync(join(root, file))) continue;
+    // Git lists another worktree inside this folder as `name/`.
+    if (!file || file.endsWith("/") || /(^|\/)\.env/.test(file)) continue;
+    if (!existsSync(join(root, file))) continue;
     mkdirSync(dirname(join(app, file)), { recursive: true });
     cpSync(join(root, file), join(app, file));
   }
