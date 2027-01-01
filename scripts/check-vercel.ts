@@ -13,7 +13,7 @@ for (const file of files) {
     git?: { deploymentEnabled?: unknown };
   };
   if (ignoreCommand.length > 256) problems.push(`${file}: ignoreCommand is over 256 characters.`);
-  const script = /^bash (\S+)/.exec(ignoreCommand)?.[1];
+  const script = /^bash (\S+\.sh)\b/.exec(ignoreCommand)?.[1];
   if (!script || !existsSync(join(dirname(file), script))) {
     problems.push(`${file}: ignoreCommand must be "bash <script>", with a script that exists.`);
   }

@@ -8,4 +8,4 @@ last=${VERCEL_GIT_PREVIOUS_SHA:-}
 # The same commit again is a redeploy, after a changed setting in Vercel.
 [ "$last" != "$(git rev-parse HEAD)" ] || exit 1
 # Also not 0 when the history doesn't reach back to that commit.
-git diff --quiet "$last" HEAD -- ':/' ':/!*.md' ':/!docs' ':/!tests' ':/!.agents' ':/!.claude' ':/!.github' || exit 1
+git diff --quiet "$last" HEAD -- ':/' ':/!*.md' ':/!docs' ':/!tests' ':/!*.test.ts' ':/!*.test.tsx' ':/!.agents' ':/!.claude' ':/!.github' || exit 1

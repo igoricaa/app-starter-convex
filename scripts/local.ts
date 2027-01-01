@@ -18,7 +18,7 @@ import {
 } from "node:fs";
 import { createServer, type AddressInfo } from "node:net";
 import { homedir, tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 // From https://github.com/get-convex/convex-backend/releases, which also shows the sha256 of each zip. Take a newer
@@ -135,8 +135,8 @@ async function backendProgram() {
   const fresh = mkdtempSync(join(kept, "new-"));
   try {
     writeFileSync(join(fresh, "backend.zip"), zip);
-    execFileSync("unzip", ["-q", "backend.zip"], { cwd: fresh });
-    execFileSync("chmod", ["+x", "convex-local-backend"], { cwd: fresh });
+    execFileSync("unzip", ["-q", "backend.zip"], { cwd: fresh, env: base });
+    execFileSync("chmod", ["+x", "convex-local-backend"], { cwd: fresh, env: base });
     renameSync(join(fresh, "convex-local-backend"), program);
   } finally {
     rmSync(fresh, { recursive: true });
@@ -147,9 +147,10 @@ async function backendProgram() {
 /** This folder as it is now, without what Git ignores and without .env files: Vite and Nitro read those by themselves. */
 function copyApp() {
   const list = ["ls-files", "-z", "--cached", "--others", "--exclude-standard"];
-  const files = execFileSync("git", list, { cwd: root, encoding: "utf8" }).split("\0");
+  const files = execFileSync("git", list, { cwd: root, env: base, encoding: "utf8" }).split("\0");
   for (const file of files) {
     if (!file || /(^|\/)\.env/.test(file) || !existsSync(join(root, file))) continue;
+    mkdirSync(dirname(join(app, file)), { recursive: true });
     cpSync(join(root, file), join(app, file));
   }
   // The packages only: the build keeps its own work in node_modules/.nitro, and two copies must not share that.
@@ -183,6 +184,7 @@ try {
   const name = ["--instance-name", "app-local"];
   const secret = ["--instance-secret", randomBytes(32).toString("hex")];
   const adminKey = execFileSync(program, ["keygen", "admin-key", ...name, ...secret], {
+    env: base,
     encoding: "utf8",
   }).trim();
   writeEnv(target, { CONVEX_SELF_HOSTED_URL: cloudUrl, CONVEX_SELF_HOSTED_ADMIN_KEY: adminKey });

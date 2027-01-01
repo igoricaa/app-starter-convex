@@ -28,7 +28,7 @@ From the main checkout, one PR at a time:
 4. Confirm shipped: the merge SHA's deployment is Ready (or skipped, because nothing that the app is built from changed, see `scripts/vercel-skip.sh`), and `/sign-in` and `/api/auth/ok` return 200.
 
 - **A migration that moves existing data:** nothing tries it on real rows before the merge. The PR has a test with rows in the old shape, and proves that the old code and the new code both work with the result: open tabs keep the old code, and a build that fails on Vercel leaves it live. Igor takes the backup first.
-- **A build that fails only on Vercel** shows after the merge. Production then stays on the last good version; fix it at once or revert.
+- **A deploy that fails** shows after the merge, and the old pages stay live. Fix it at once. If the log shows that Convex already got the new functions, a revert is not enough: its files equal the last good deployment, so `scripts/vercel-skip.sh` skips it and the new functions stay. Then also press Redeploy on the last good deployment in Vercel, which always builds.
 
 CI that never started because of GitHub billing: run what the required checks run on that exact commit (`bun run check` and `bun run e2e`), put the results in the PR, and merge if all pass. Any other red CI blocks.
 

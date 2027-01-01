@@ -38,6 +38,7 @@ test("production is skipped only when nothing the app is built from changed", ()
   const source = commit("src/app.ts");
   commit("README.md");
   commit("docs/picture.svg");
+  commit("convex/account.test.ts");
   const docs = commit("tests/e2e/sign-in.spec.ts");
   expect(skips(source)).toBe(true);
   expect(skips(source, "preview")).toBe(false);
